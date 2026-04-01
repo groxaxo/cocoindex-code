@@ -1,0 +1,12 @@
+FastAPI endpoint that loads Qwen3-TTS
+Where is streaming transcription initialized
+Show me how CPU vs GPU is selected
+Find the code path that handles voice cloning
+Where is the OpenAI-compatible /v1 routing defined
+Find all model loader classes
+Show every Docker entrypoint related to inference
+Where is ONNX Runtime configured
+Find latency / benchmark code
+Show me every place environment variables control model selection
+Find websocket or streaming response handlers
+Where does the project lazy-load a model on first use

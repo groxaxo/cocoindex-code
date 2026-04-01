@@ -1,0 +1,4 @@
+embedding:
+  model: ollama/nomic-embed-text
+envs:
+  OLLAMA_API_BASE: http://localhost:11434

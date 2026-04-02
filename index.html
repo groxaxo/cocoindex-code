@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenCode + CocoIndex-Code — Architecture Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --accent2: #3fb950;
+            --accent3: #d2a8ff;
+            --accent4: #f78166;
+            --accent5: #79c0ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(13, 17, 23, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            height: 56px;
+        }
+
+        nav .logo {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        nav .logo span { color: var(--accent2); }
+
+        nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            padding: 0.3rem 0;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-color 0.2s;
+        }
+
+        nav a:hover { color: var(--text); border-bottom-color: var(--accent); }
+
+        main {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 80px 1.5rem 4rem;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 3rem 0 2rem;
+        }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 1rem;
+        }
+
+        .hero h1 .hl { color: var(--accent); }
+        .hero h1 .hl2 { color: var(--accent2); }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        .badge-row {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.2rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .badge.blue { color: var(--accent); border-color: var(--accent); }
+        .badge.green { color: var(--accent2); border-color: var(--accent2); }
+        .badge.purple { color: var(--accent3); border-color: var(--accent3); }
+        .badge.orange { color: var(--accent4); border-color: var(--accent4); }
+
+        section { margin-top: 3.5rem; }
+
+        section h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        section h2 .icon { margin-right: 0.4rem; }
+
+        section h3 {
+            font-size: 1.15rem;
+            margin: 1.5rem 0 0.5rem;
+            color: var(--accent5);
+        }
+
+        p { margin-bottom: 0.8rem; }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.25rem;
+        }
+
+        .card h4 {
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+            color: var(--accent);
+        }
+
+        .card p, .card li {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+
+        .card ul { padding-left: 1.2rem; margin-top: 0.3rem; }
+        .card li { margin-bottom: 0.2rem; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.88rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.6rem 0.8rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td code {
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--accent);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.82rem;
+        }
+
+        .diagram-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            overflow-x: auto;
+        }
+
+        .diagram-container .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+
+        .diagram-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .step-list {
+            counter-reset: step;
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .step-list li {
+            counter-increment: step;
+            padding: 0.6rem 0 0.6rem 2.5rem;
+            position: relative;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .step-list li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 0.55rem;
+            width: 1.6rem;
+            height: 1.6rem;
+            background: var(--accent);
+            color: var(--bg);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .step-list li:last-child { border-bottom: none; }
+
+        .code-block {
+            background: #0d1117;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 0.8rem 0;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.82rem;
+            overflow-x: auto;
+            color: var(--accent2);
+        }
+
+        .tree {
+            font-family: 'SF Mono', monospace;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 0.8rem 0;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            border-top: 1px solid var(--border);
+            margin-top: 3rem;
+        }
+
+        footer a { color: var(--accent); text-decoration: none; }
+
+        @media (max-width: 640px) {
+            nav { padding: 0 1rem; gap: 1rem; }
+            nav a { font-size: 0.75rem; }
+            .hero h1 { font-size: 1.6rem; }
+            main { padding: 70px 1rem 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="logo">cocoindex<span>-code</span></div>
+    <a href="#overview">Overview</a>
+    <a href="#layers">Layers</a>
+    <a href="#data-flow">Data Flow</a>
+    <a href="#files">Files</a>
+    <a href="#diagrams">Diagrams</a>
+    <a href="#setup">Setup</a>
+</nav>
+
+<main>
+
+    <div class="hero">
+        <h1><span class="hl">OpenCode</span> + <span class="hl2">CocoIndex-Code</span><br>Architecture Analysis</h1>
+        <p>Deep analysis of the solution pack that enables local, semantic code search across multi-repo AI/ML workspaces via MCP.</p>
+        <div class="badge-row">
+            <span class="badge blue">OpenCode</span>
+            <span class="badge green">cocoindex-code</span>
+            <span class="badge purple">MCP</span>
+            <span class="badge orange">Local-First</span>
+            <span class="badge blue">AST Chunking</span>
+            <span class="badge green">Semantic Search</span>
+        </div>
+    </div>
+
+    <!-- ─── OVERVIEW ─── -->
+    <section id="overview">
+        <h2><span class="icon">Overview</span></h2>
+
+        <p>This solution pack is a production-ready integration of <strong>cocoindex-code</strong> with <strong>OpenCode</strong> via the Model Context Protocol (MCP). It is purpose-built for a multi-repo Python/FastAPI/AI workflow centered around local inference services, Docker deployments, and speech AI projects.</p>
+
+        <h3>Core Problem</h3>
+        <p>When working across 5-6 related repositories, traditional search (grep, find) falls short for conceptual queries like "where is streaming transcription initialized?" or "find every endpoint related to voice cloning." You need semantic understanding of code structure.</p>
+
+        <h3>Solution</h3>
+        <p><code>cocoindex-code</code> provides AST-aware chunking and local vector embeddings. Exposed through MCP, OpenCode can run natural-language queries over the entire workspace — no cloud API required.</p>
+
+        <div class="card-grid">
+            <div class="card">
+                <h4>AST + Tree-sitter Chunking</h4>
+                <p>Code is split by syntax structure (functions, classes, blocks) — not naive character counts. This preserves semantic boundaries.</p>
+            </div>
+            <div class="card">
+                <h4>Incremental Indexing</h4>
+                <p>Only changed files are re-indexed. No full rebuild on every edit. Fast iteration during active development.</p>
+            </div>
+            <div class="card">
+                <h4>Local-First Embeddings</h4>
+                <p>Runs on GPU or CPU with sentence-transformers. Optional Ollama backend. Zero API keys, zero cloud dependency.</p>
+            </div>
+            <div class="card">
+                <h4>MCP Integration</h4>
+                <p>OpenCode spawns <code>ccc mcp</code> as a local server. All search/index operations flow through the standard MCP protocol.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── ARCHITECTURE LAYERS ─── -->
+    <section id="layers">
+        <h2><span class="icon">Architecture Layers</span></h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Layer</th>
+                    <th>Component</th>
+                    <th>Role</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Agent</strong></td>
+                    <td><code>OpenCode CLI</code></td>
+                    <td>Terminal-based coding agent that reasons about code</td>
+                </tr>
+                <tr>
+                    <td><strong>Protocol</strong></td>
+                    <td><code>MCP (ccc mcp)</code></td>
+                    <td>Standard bridge between OpenCode and the indexing engine</td>
+                </tr>
+                <tr>
+                    <td><strong>Engine</strong></td>
+                    <td><code>cocoindex-code (ccc)</code></td>
+                    <td>AST-aware indexing, chunking, and semantic search</td>
+                </tr>
+                <tr>
+                    <td><strong>Embedding</strong></td>
+                    <td><code>sentence-transformers / Ollama</code></td>
+                    <td>Local vector embedding generation</td>
+                </tr>
+                <tr>
+                    <td><strong>Storage</strong></td>
+                    <td><code>Local vector store</code></td>
+                    <td>Persisted index on disk, no external database needed</td>
+                </tr>
+                <tr>
+                    <td><strong>Workspace</strong></td>
+                    <td><code>~/groxaxo-speech-ai/</code></td>
+                    <td>Multi-repo parent directory containing all source projects</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- ─── DATA FLOW ─── -->
+    <section id="data-flow">
+        <h2><span class="icon">Data Flow</span></h2>
+
+        <p>Source code files flow through the indexing pipeline and are made searchable by both the CLI and OpenCode:</p>
+
+        <div class="code-block">
+Source files ──► ccc index (AST chunking + embedding) ──► vector store ──► ccc search / MCP ──► OpenCode agent
+        </div>
+
+        <h3>Indexing Pipeline</h3>
+        <ol class="step-list">
+            <li><strong>File Discovery</strong> — <code>ccc index</code> scans the workspace using include/exclude patterns from <code>project_settings.yml</code></li>
+            <li><strong>AST Parsing</strong> — Each file is parsed with Tree-sitter to identify functions, classes, and logical blocks</li>
+            <li><strong>Chunking</strong> — Code is split at semantic boundaries, preserving context (not fixed-size windows)</li>
+            <li><strong>Embedding</strong> — Each chunk is converted to a vector using the configured local embedding model</li>
+            <li><strong>Storage</strong> — Vectors + metadata are stored in the local vector store for fast retrieval</li>
+            <li><strong>Incremental Updates</strong> — On re-index, only changed files are reprocessed</li>
+        </ol>
+    </section>
+
+    <!-- ─── FILE MAP ─── -->
+    <section id="files">
+        <h2><span class="icon">File Map &amp; Dependencies</span></h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Depends On</th>
+                    <th>Consumed By</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>config/opencode.json</code></td>
+                    <td><code>ccc</code> binary</td>
+                    <td>OpenCode startup</td>
+                </tr>
+                <tr>
+                    <td><code>config/project_settings.yml</code></td>
+                    <td><code>ccc index</code></td>
+                    <td>cocoindex-code engine</td>
+                </tr>
+                <tr>
+                    <td><code>config/global_settings.*.yml</code></td>
+                    <td>embedding provider</td>
+                    <td>cocoindex-code engine</td>
+                </tr>
+                <tr>
+                    <td><code>.opencode/commands/*.md</code></td>
+                    <td><code>ccc mcp</code> running</td>
+                    <td>OpenCode slash commands</td>
+                </tr>
+                <tr>
+                    <td><code>scripts/install_*.sh</code></td>
+                    <td>pipx / uv / Docker</td>
+                    <td>User runs once</td>
+                </tr>
+                <tr>
+                    <td><code>docs/03_implementation_guide.md</code></td>
+                    <td>all config files</td>
+                    <td>User follows steps</td>
+                </tr>
+                <tr>
+                    <td><code>examples/queries.txt</code></td>
+                    <td>indexed workspace</td>
+                    <td><code>ccc search</code> / OpenCode</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Repo Structure</h3>
+        <div class="tree">
+opencode-cocoindex-solution/
+├── README.md
+├── SOURCES.md
+├── docs/
+│   ├── 01_review_summary.md
+│   ├── 02_perfected_rewrite.md
+│   ├── 03_implementation_guide.md
+│   └── 04_architecture_diagrams.md
+├── config/
+│   ├── opencode.json
+│   ├── project_settings.yml.example
+│   ├── global_settings.local-sentence-transformers.yml.example
+│   └── global_settings.ollama.yml.example
+├── scripts/
+│   ├── install_cocoindex_code.sh
+│   └── install_docker_variant.sh
+├── .opencode/commands/
+│   ├── semantic-search.md
+│   ├── reindex.md
+│   ├── index-status.md
+│   └── doctor.md
+└── examples/
+    └── queries.txt
+        </div>
+    </section>
+
+    <!-- ─── DIAGRAMS ─── -->
+    <section id="diagrams">
+        <h2><span class="icon">Architecture Diagrams</span></h2>
+
+        <h3>1. System Architecture</h3>
+        <div class="diagram-container">
+            <div class="diagram-label">High-level component relationships</div>
+            <pre class="mermaid">
+graph TB
+    subgraph User["User Interface"]
+        CLI["Copilot CLI<br/>Quick one-offs"]
+        OC["OpenCode Agent<br/>Semantic reasoning"]
+    end
+
+    subgraph MCP["MCP Layer"]
+        MCP_S["MCP Server<br/>ccc mcp"]
+    end
+
+    subgraph Engine["cocoindex-code Engine"]
+        CCC["ccc CLI<br/>index / search / status"]
+        IDX["Indexer<br/>AST + Tree-sitter"]
+        EMB["Embedding Engine"]
+        VDB["Vector Store<br/>(local disk)"]
+    end
+
+    subgraph Emb["Embedding Providers"]
+        ST["sentence-transformers<br/>all-MiniLM-L6-v2"]
+        OLL["Ollama<br/>nomic-embed-text"]
+    end
+
+    subgraph WS["Workspace"]
+        R1["parakeet-fastapi"]
+        R2["Qwen3-TTS-FastAPI"]
+        R3["vibevoice-realtime"]
+        R4["supertonic-express"]
+    end
+
+    CLI -.->|"alternate path"| OC
+    OC -->|"MCP calls"| MCP_S
+    MCP_S -->|"search / index"| CCC
+    CCC --> IDX
+    IDX -->|"chunks"| EMB
+    EMB -->|"vectors"| VDB
+    EMB -.->|"option A"| ST
+    EMB -.->|"option B"| OLL
+    R1 & R2 & R3 & R4 -->|"source files"| IDX
+    VDB -->|"similarity results"| CCC
+    CCC -->|"ranked chunks"| MCP_S
+    MCP_S -->|"code context"| OC
+
+    style OC fill:#1f6feb,stroke:#58a6ff,color:#fff
+    style MCP_S fill:#238636,stroke:#3fb950,color:#fff
+    style VDB fill:#8957e5,stroke:#d2a8ff,color:#fff
+    style EMB fill:#da3633,stroke:#f78166,color:#fff
+            </pre>
+        </div>
+
+        <h3>2. Operational Sequence</h3>
+        <div class="diagram-container">
+            <div class="diagram-label">Step-by-step from install to search</div>
+            <pre class="mermaid">
+sequenceDiagram
+    participant U as User
+    participant S as Install Script
+    participant C as ccc CLI
+    participant E as Embedding Engine
+    participant V as Vector Store
+    participant O as OpenCode
+    participant M as MCP Server
+
+    rect rgb(31, 111, 235, 0.1)
+        Note over U,S: Phase 1 — Install
+        U->>S: Run install script
+        S->>C: pipx install cocoindex-code
+        S->>C: ccc doctor (verify)
+    end
+
+    rect rgb(35, 134, 54, 0.1)
+        Note over U,V: Phase 2 — Index
+        U->>C: ccc index
+        C->>E: AST-parse + chunk
+        E->>V: Store embeddings
+        C-->>U: Stats (files, chunks, languages)
+    end
+
+    rect rgb(137, 87, 229, 0.1)
+        Note over U,M: Phase 3 — Search
+        U->>O: Start opencode
+        O->>M: Spawn ccc mcp
+        U->>O: "Find streaming endpoint"
+        O->>M: semantic_search(query)
+        M->>V: Vector similarity lookup
+        V-->>M: Ranked code chunks
+        M-->>O: Results + file context
+        O-->>U: Answer with references
+    end
+            </pre>
+        </div>
+
+        <h3>3. File Configuration Flow</h3>
+        <div class="diagram-container">
+            <div class="diagram-label">How config files connect to the system</div>
+            <pre class="mermaid">
+graph LR
+    subgraph "Solution Pack"
+        OCJ["opencode.json<br/>MCP entry point"]
+        PS["project_settings.yml<br/>include/exclude patterns"]
+        GS1["global_settings<br/>sentence-transformers"]
+        GS2["global_settings<br/>ollama"]
+        CMD[".opencode/commands/<br/>search, reindex, status, doctor"]
+        INST["scripts/<br/>install scripts"]
+    end
+
+    subgraph "Runtime"
+        OC_RT["OpenCode<br/>Agent"]
+        CCC_RT["ccc Engine"]
+        IDX_RT["Indexer"]
+        EMB_RT["Embeddings"]
+    end
+
+    OCJ -->|"loaded at startup"| OC_RT
+    PS -->|"file filtering"| IDX_RT
+    GS1 -->|"model config"| EMB_RT
+    GS2 -->|"model config"| EMB_RT
+    CMD -->|"slash commands"| OC_RT
+    INST -->|"provision"| CCC_RT
+
+    OC_RT -->|"MCP"| CCC_RT
+    CCC_RT --> IDX_RT
+    CCC_RT --> EMB_RT
+            </pre>
+        </div>
+
+        <h3>4. Installation Decision Tree</h3>
+        <div class="diagram-container">
+            <div class="diagram-label">Choose your installation path</div>
+            <pre class="mermaid">
+flowchart TD
+    START(["Install cocoindex-code"]) --> METHOD{Method?}
+
+    METHOD -->|"Native"| HAS_PIPX{pipx<br/>installed?}
+    HAS_PIPX -->|Yes| DO_PIPX["pipx install cocoindex-code"]
+    HAS_PIPX -->|No| HAS_UV{uv<br/>installed?}
+    HAS_UV -->|Yes| DO_UV["uv tool install cocoindex-code"]
+    HAS_UV -->|No| ERR["Install pipx or uv first"]
+
+    METHOD -->|"Docker"| DOCKER["docker run<br/>with volume mounts"]
+
+    DO_PIPX --> VERIFY
+    DO_UV --> VERIFY
+    DOCKER --> VERIFY
+
+    subgraph VERIFY["Verify & Configure"]
+        DOC["ccc doctor"] --> COPY["Copy opencode.json<br/>to workspace root"]
+        COPY --> IDX["ccc index"]
+        IDX --> OK(["Ready to use"])
+    end
+
+    style DO_PIPX fill:#1f6feb,stroke:#58a6ff,color:#fff
+    style DO_UV fill:#1f6feb,stroke:#58a6ff,color:#fff
+    style DOCKER fill:#238636,stroke:#3fb950,color:#fff
+    style OK fill:#8957e5,stroke:#d2a8ff,color:#fff
+            </pre>
+        </div>
+    </section>
+
+    <!-- ─── SETUP ─── -->
+    <section id="setup">
+        <h2><span class="icon">Quick Start Guide</span></h2>
+
+        <h3>Recommended workspace layout</h3>
+        <div class="tree">
+~/groxaxo-speech-ai/
+├── parakeet-tdt-0.6b-v3-fastapi-openai/
+├── Qwen3-TTS-Openai-Fastapi/
+├── vibevoice-realtimeFASTAPI/
+├── opencode-local-setup/
+├── Auralis-Enhanced/
+└── supertonic-express/
+        </div>
+
+        <h3>Steps</h3>
+        <ol class="step-list">
+            <li><strong>Install</strong> — <code>pipx install cocoindex-code</code> or use <code>scripts/install_cocoindex_code.sh</code></li>
+            <li><strong>Configure MCP</strong> — Copy <code>config/opencode.json</code> to workspace root</li>
+            <li><strong>Build index</strong> — Run <code>ccc index</code> from workspace root</li>
+            <li><strong>Verify</strong> — Run <code>ccc doctor</code> and <code>ccc status</code></li>
+            <li><strong>Use</strong> — Start <code>opencode</code> and ask natural language questions about your code</li>
+        </ol>
+
+        <h3>Example queries</h3>
+        <div class="card-grid">
+            <div class="card">
+                <h4>Architecture</h4>
+                <ul>
+                    <li>"Find all model loader classes"</li>
+                    <li>"Where is ONNX Runtime configured"</li>
+                    <li>"Show every Docker entrypoint for inference"</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h4>Routing &amp; Endpoints</h4>
+                <ul>
+                    <li>"Where is the OpenAI-compatible /v1 routing defined"</li>
+                    <li>"Find websocket or streaming response handlers"</li>
+                    <li>"FastAPI endpoint that loads Qwen3-TTS"</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h4>Configuration</h4>
+                <ul>
+                    <li>"Show me how CPU vs GPU is selected"</li>
+                    <li>"Where do environment variables control model selection"</li>
+                    <li>"Where does the project lazy-load a model"</li>
+                </ul>
+            </div>
+        </div>
+
+        <h3>Embedding options</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Provider</th>
+                    <th>Model</th>
+                    <th>Config File</th>
+                    <th>Best For</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>sentence-transformers</code></td>
+                    <td>all-MiniLM-L6-v2</td>
+                    <td><code>global_settings.local-sentence-transformers.yml</code></td>
+                    <td>Default — works offline, GPU or CPU</td>
+                </tr>
+                <tr>
+                    <td><code>Ollama</code></td>
+                    <td>nomic-embed-text</td>
+                    <td><code>global_settings.ollama.yml</code></td>
+                    <td>Centralized Ollama setup</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer>
+        <p>Source: <a href="https://github.com/groxaxo/cocoindex-code">github.com/groxaxo/cocoindex-code</a></p>
+        <p>Built for the groxaxo multi-repo AI/ML workspace</p>
+    </footer>
+
+</main>
+
+<script>
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: 'dark',
+        themeVariables: {
+            primaryColor: '#1f6feb',
+            primaryTextColor: '#e6edf3',
+            primaryBorderColor: '#30363d',
+            lineColor: '#8b949e',
+            secondaryColor: '#161b22',
+            tertiaryColor: '#0d1117',
+            background: '#161b22',
+            mainBkg: '#161b22',
+            nodeBorder: '#30363d',
+            clusterBkg: '#161b22',
+            clusterBorder: '#30363d',
+            titleColor: '#e6edf3',
+            edgeLabelBackground: '#161b22',
+            actorTextColor: '#e6edf3',
+            actorBorder: '#30363d',
+            actorBkg: '#161b22',
+            signalColor: '#e6edf3',
+            labelBoxBkgColor: '#161b22',
+            labelBoxBorderColor: '#30363d',
+            labelTextColor: '#e6edf3',
+            loopTextColor: '#e6edf3',
+            activationBorderColor: '#30363d',
+            activationBkgColor: '#1f6feb',
+            sequenceNumberColor: '#e6edf3'
+        },
+        flowchart: { curve: 'basis', padding: 16 },
+        sequence: { mirrorActors: false, useMaxWidth: false }
+    });
+</script>
+
+</body>
+</html>

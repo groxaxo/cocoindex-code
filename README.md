@@ -1,39 +1,74 @@
-# OpenCode + CocoIndex-Code Full Solution Pack
+# CocoIndex Code Setup Pack
 
-This package is the cleaned, production-ready replacement for the Grok export you uploaded.
+This repository is a configuration and documentation pack for using
+[`cocoindex-code`](https://github.com/cocoindex-io/cocoindex-code) with
+OpenCode. It is not a fork of the indexer and does not contain a replacement
+code-search engine.
 
-## What this pack includes
+## Included files
 
-- `docs/01_review_summary.md` — precise review of what was good, weak, or inaccurate in the original document
-- `docs/02_perfected_rewrite.md` — polished final document you can keep, share, or reuse
-- `docs/03_implementation_guide.md` — exact rollout steps for your OpenCode + Copilot CLI workflow
-- `config/opencode.json` — minimal valid OpenCode MCP config for `cocoindex-code`
-- `config/global_settings.local-sentence-transformers.yml.example` — local default embedding config
-- `config/global_settings.ollama.yml.example` — local Ollama embedding alternative
-- `config/project_settings.yml.example` — repo-specific include/exclude patterns tuned for Python/FastAPI + Docker/YAML repos
-- `.opencode/commands/*.md` — useful OpenCode command files for indexing, search, diagnostics
-- `scripts/install_cocoindex_code.sh` — installer + sanity checks
-- `scripts/install_docker_variant.sh` — optional container-based setup
-- `examples/queries.txt` — natural-language search prompts that fit your repos
-- `SOURCES.md` — official sources used to build this pack
+- `config/opencode.json`: minimal MCP configuration for OpenCode
+- `config/global_settings.local-sentence-transformers.yml.example`: local
+  embedding configuration example
+- `config/global_settings.ollama.yml.example`: Ollama embedding configuration
+- `config/project_settings.yml.example`: include/exclude patterns for common
+  Python, FastAPI, Docker, and YAML repositories
+- `.opencode/commands/`: indexing, search, and diagnostic command files
+- `scripts/install_cocoindex_code.sh`: pipx/uv installer and diagnostics
+- `scripts/install_docker_variant.sh`: persistent Docker-based alternative
+- `examples/queries.txt`: example natural-language search prompts
+- `docs/`: review, architecture, and implementation notes
+- `SOURCES.md`: source references used to prepare the pack
 
-## Recommended path
+## Recommended local setup
 
-For your exact workflow, use **OpenCode + `cocoindex-code` via MCP**.
+The installer uses `pipx` when available, otherwise `uv`:
 
-That is the most practical fit because it is purpose-built for semantic code search, works directly with OpenCode through MCP, keeps the index local, and supports direct CLI usage with `ccc index`, `ccc search`, `ccc status`, and `ccc doctor`.
+```bash
+./scripts/install_cocoindex_code.sh
+```
 
-## Quick start
+After installation, copy the MCP configuration into the workspace you want to
+index:
 
-1. Install `cocoindex-code`
-2. Copy `config/opencode.json` into your project root as `opencode.json`
-3. Run `ccc index`
-4. Launch `opencode`
-5. Ask natural language questions about the codebase
+```bash
+cp config/opencode.json /path/to/your/workspace/opencode.json
+cd /path/to/your/workspace
+ccc index
+ccc status
+ccc doctor
+opencode
+```
 
-## Notes
+The index is created for the workspace where `ccc index` runs. Review the
+project settings before indexing a large multi-repository directory.
 
-- The package intentionally avoids unsupported claims about OpenCode config keys.
-- The package uses only current, documented setup paths from official docs.
-- The package assumes a multi-repo parent directory such as `~/groxaxo-speech-ai/`.
+## Docker alternative
 
+Use the container helper when you want the index database and model cache to be
+kept outside the host Python environment:
+
+```bash
+./scripts/install_docker_variant.sh /path/to/workspace
+```
+
+The helper starts a persistent container, mounts the workspace, runs indexing,
+and prints the status. The container MCP command is:
+
+```bash
+docker exec -i cocoindex-code ccc mcp
+```
+
+Set `CONTAINER_NAME` if the default container name is already in use.
+
+## Scope and caveats
+
+- The pack configures an external tool; it does not vendor `cocoindex-code`.
+- Embedding backends and indexing performance depend on the selected local
+  model, Ollama setup, and repository size.
+- Keep generated indexes, caches, and private source content out of commits.
+- Treat the example OpenCode configuration as a starting point and merge it
+  with any existing workspace MCP configuration.
+
+Read [`docs/03_implementation_guide.md`](docs/03_implementation_guide.md) for
+the longer rollout notes and [`SOURCES.md`](SOURCES.md) for references.
